@@ -63,7 +63,15 @@ import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmail
 import{getFirestore,collection,doc,getDoc,setDoc,deleteDoc,onSnapshot,writeBatch,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Paste your Firebase web app config here (Project settings > Your apps). These values are public identifiers, not secrets; Firestore rules protect the data.
-const firebaseConfig={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT",appId:"YOUR_APP_ID"};
+const firebaseConfig = {
+  apiKey: "AIzaSyA8JNQgTpZDObe59VYSRdWMSnfo7N7tIXc",
+  authDomain: "dibakar-ff229.firebaseapp.com",
+  projectId: "dibakar-ff229",
+  storageBucket: "dibakar-ff229.firebasestorage.app",
+  messagingSenderId: "141339840944",
+  appId: "1:141339840944:web:b216aa4a16ddf05bf94675",
+  measurementId: "G-WM30H6P47N"
+};
 
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-IN'),iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
