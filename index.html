@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DIBAKAR TRACKING</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#050505;--gold:#D4AF37;--gold2:#f3d98b;--tx:#f5f1e6;--mu:#9b9482;--gl:rgba(255,255,255,.045);--bd:rgba(212,175,55,.22);--ok:#7bd88f;--er:#ff6b6b}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(900px 500px at 85% -10%,rgba(212,175,55,.14),transparent),var(--bg);color:var(--tx);font:15px/1.5 Manrope,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3,.logo,.num{font-family:'Cormorant Garamond',serif;font-weight:700}
+h2{font-size:30px;margin-bottom:4px}h3{font-size:20px;margin-bottom:10px}
+.muted,small{color:var(--mu)}
+.glass{background:var(--gl);border:1px solid var(--bd);border-radius:16px;backdrop-filter:blur(14px);padding:18px}
+input,select,textarea{width:100%;background:#0c0c0c;border:1px solid #2c2a22;color:var(--tx);border-radius:10px;padding:10px 12px;font:inherit;margin-top:4px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:10px}
+label.ck{display:flex;gap:8px;align-items:center;color:var(--tx)}label.ck input{width:auto;margin:0;accent-color:var(--gold)}
+.btn{border:1px solid var(--bd);background:transparent;color:var(--tx);padding:9px 16px;border-radius:10px;cursor:pointer;font:inherit;font-weight:600}
+.btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#111;border:0}
+.btn.sm{padding:5px 10px;font-size:13px}.btn.red{color:var(--er);border-color:#5a2a2a}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.side{border-right:1px solid var(--bd);padding:24px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.logo{font-size:24px;line-height:1.1;color:var(--gold);margin:0 8px 22px}
+.side a,.bot a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--mu)}
+.side a:hover,.bot a:hover{color:var(--tx)}.side a.on,.bot a.on{background:rgba(212,175,55,.14);color:var(--gold2)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.who{margin-top:auto;padding:8px}.who button{margin-top:8px;width:100%}
+main{padding:28px;min-width:0}
+.bot{display:none}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:18px 0}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.stat .num{font-size:40px;color:var(--gold2);line-height:1.1}
+.cv{position:relative;height:260px}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;text-align:left;border-bottom:1px solid #1d1b15;font-size:14px;white-space:nowrap}th{color:var(--mu);font-weight:500}
+.tw{overflow-x:auto}
+.bar{height:7px;border-radius:9px;background:#1b1a14;overflow:hidden;margin:4px 0 2px;min-width:110px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:9px;transition:width .6s}
+.f2{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.rank{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;background:#0c0c0c;margin-bottom:8px}.rank.r1{border:1px solid var(--gold);box-shadow:0 0 24px rgba(212,175,55,.18)}
+.rank b{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--gold);width:28px}.rank span:last-child{margin-left:auto;font-weight:700}
+.node{margin-left:22px;border-left:1px solid var(--bd);padding-left:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #1d1b15}.row .grow{flex:1;min-width:160px}
+.empty{text-align:center;padding:36px 10px;color:var(--mu)}.empty b{display:block;color:var(--gold2);font:700 22px 'Cormorant Garamond',serif}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+#modal.on{display:flex}#modal .glass{background:#0e0d0a;width:min(560px,100%);max-height:92vh;overflow:auto}
+#toasts{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;z-index:60;display:grid;gap:8px}
+.toast{background:#14120c;border:1px solid var(--gold);padding:10px 16px;border-radius:12px;animation:in .25s}.toast.er{border-color:var(--er)}
+@keyframes in{from{opacity:0;transform:translateX(20px)}}
+.spin{width:38px;height:38px;border:3px solid #2a2820;border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite;margin:auto}@keyframes sp{to{transform:rotate(1turn)}}
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;z-index:70}
+.auth{min-height:100vh;display:grid;place-items:center;padding:16px}.authbox{width:min(420px,100%);padding:30px}.brand{font-size:44px;line-height:1;color:var(--gold)}.tag{color:var(--mu);margin:10px 0 22px}
+.hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end}
+@media(max-width:800px){.app{grid-template-columns:1fr}.side{display:none}main{padding:18px 14px calc(90px + env(safe-area-inset-bottom,0px))}
+.bot{display:flex;position:fixed;left:0;right:0;bottom:0;background:#0a0a09;border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:40;justify-content:space-around}
+.bot a{flex-direction:column;gap:2px;font-size:11px;padding:6px 8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div id="splash"><div class="spin"></div></div><div id="root"></div><div id="modal"></div><div id="toasts"></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,collection,doc,getDoc,setDoc,deleteDoc,onSnapshot,writeBatch,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Paste your Firebase web app config here (Project settings > Your apps). These values are public identifiers, not secrets; Firestore rules protect the data.
+const firebaseConfig={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT",appId:"YOUR_APP_ID"};
+
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-IN'),iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
+const sm=(l,k)=>l.reduce((t,a)=>t+(+a[k]||0),0),pc=(v,t)=>t?Math.min(100,Math.round(v/t*100)):0;
+const P=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const I={dash:P('M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'),act:P('M3 12h4l3-8 4 16 3-8h4'),team:P('M16 11a4 4 0 100-8 4 4 0 000 8zM4 21v-1a6 6 0 0112 0v1M20 21v-1a5 5 0 00-3-4.6'),tgt:P('M12 22a10 10 0 100-20 10 10 0 000 20zM12 17a5 5 0 100-10 5 5 0 000 10z'),ana:P('M4 20V10M10 20V4M16 20v-8M22 20H2'),lb:P('M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H3v2a4 4 0 004 4M17 6h4v2a4 4 0 01-4 4')};
+const S={me:null,users:[],acts:[],v:'dash',ch:[],edit:null,f:{m:'',from:'',to:''},an:{from:iso(new Date(Date.now()-29*864e5)),to:today()},lbp:'month',ready:{u:0,a:0},unsub:[]};
+const CHK=[['secret','Secret industry explained'],['doubt','Doubt clearing'],['session','8 PM session attended'],['product','Product knowledge'],['personal','Personal interaction']];
+let app,auth,db,auth2,adm=()=>S.me?.role==='admin';
+
+function toast(m,er){const t=document.createElement('div');t.className='toast'+(er?' er':'');t.textContent=m;$('#toasts').append(t);setTimeout(()=>t.remove(),3800)}
+function modal(h){$('#modal').innerHTML=`<div class="glass">${h}</div>`;$('#modal').classList.add('on')}
+function closeM(){$('#modal').classList.remove('on')}
+const ask=m=>new Promise(r=>{modal(`<h3>Please confirm</h3><p>${esc(m)}</p><div class="row" style="border:0"><button class="btn red" id="y">Yes, continue</button><button class="btn" id="n">Cancel</button></div>`);$('#y').onclick=()=>{closeM();r(true)};$('#n').onclick=()=>{closeM();r(false)}});
+const errMsg=e=>({'auth/invalid-credential':'Email or password is incorrect.','auth/email-already-in-use':'That email already has an account.','auth/weak-password':'Use a password of at least 6 characters.','auth/network-request-failed':'Network problem. Check your connection and try again.','permission-denied':'You do not have permission to do that.'}[e.code]||e.message||'Something went wrong.');
+
+/* ---------- boot ---------- */
+if(firebaseConfig.apiKey.startsWith('YOUR')){$('#splash').remove();$('#root').innerHTML=`<div class="auth"><div class="glass authbox"><h1 class="brand">Connect Firebase</h1><p class="tag">Open index.html and paste your Firebase web config into <b>firebaseConfig</b>. Then enable Email/Password sign-in, create a Firestore database and publish firestore.rules.</p></div></div>`}
+else boot();
+
+async function boot(){
+ app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);auth2=getAuth(initializeApp(firebaseConfig,'second'));
+ onAuthStateChanged(auth,async u=>{
+  S.unsub.forEach(f=>f());S.unsub=[];S.me=null;
+  if(!u){try{S.first=!(await getDoc(doc(db,'settings','bootstrap'))).exists()}catch{S.first=false}authView();$('#splash').remove();return}
+  try{
+   let s=await getDoc(doc(db,'users',u.uid));
+   for(let i=0;!s.exists()&&i<4;i++){await new Promise(r=>setTimeout(r,500));s=await getDoc(doc(db,'users',u.uid))}
+   if(!s.exists()){toast('This account has no member profile. Ask an admin to add you.',1);return signOut(auth)}
+   S.me={id:u.uid,...s.data()};S.ready={u:0,a:0};S.v='dash';
+   const er=e=>toast(errMsg(e),1);
+   S.unsub.push(onSnapshot(collection(db,'users'),q=>{S.users=q.docs.map(d=>({id:d.id,...d.data()}));S.ready.u=1;const m=S.users.find(x=>x.id===u.uid);if(m)S.me={...S.me,...m};draw()},er));
+   S.unsub.push(onSnapshot(collection(db,'activities'),q=>{S.acts=q.docs.map(d=>({id:d.id,...d.data()}));S.ready.a=1;draw()},er));
+  }catch(e){toast(errMsg(e),1)}
+  $('#splash')?.remove();draw();
+ });
+}
+function authView(){
+ $('#root').innerHTML=`<div class="auth"><div class="glass authbox"><h1 class="brand">DIBAKAR<br>TRACKING</h1><p class="tag">Track Performance. Build Leaders. Create Legacy.</p>
+ <form data-f="login">${S.first?'<label>Your name<input name="name" required></label>':''}<label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="6" required></label>
+ <button class="btn gold" style="width:100%">${S.first?'Create admin account':'Sign in'}</button></form>${S.first?'<p class="muted" style="margin-top:12px">No admin exists yet. The first account you create becomes the admin.</p>':''}</div></div>`}
+
+/* ---------- data helpers ---------- */
+const mine=()=>adm()?S.acts:S.acts.filter(a=>a.uid===S.me.id);
+const uname=id=>S.users.find(u=>u.id===id)?.name||'Removed member';
+const inR=(l,f,t)=>l.filter(a=>(!f||a.date>=f)&&(!t||a.date<=t));
+const month=l=>l.filter(a=>a.date?.slice(0,7)===today().slice(0,7));
+const score=a=>(+a.calls||0)+(+a.followups||0)+(+a.leads||0)+10*CHK.filter(c=>a[c[0]]).length;
+const wk=d=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return iso(x)};
+function grp(l,fn){const m={};l.forEach(a=>(m[fn(a)]??=[]).push(a));return Object.entries(m).sort((a,b)=>a[0]<b[0]?-1:1)}
+function mk(id,type,labels,sets){const C=['#D4AF37','#f5f1e6','#8c6d1f'];const el=$('#'+id);if(!el)return;S.ch.push(new Chart(el,{type,data:{labels,datasets:sets.map((d,i)=>({label:d[0],data:d[1],borderColor:C[i],backgroundColor:type==='line'?C[i]+'22':C[i],tension:.35,fill:type==='line',borderRadius:6}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cfc8b4'}}},scales:{x:{ticks:{color:'#9b9482'},grid:{display:false}},y:{ticks:{color:'#9b9482'},grid:{color:'#ffffff12'}}}}}))}
+const empty=(t,s)=>`<div class="empty"><b>${t}</b>${s}</div>`;
+const bar=(v,t)=>t?`<div class="bar"><i style="width:${pc(v,t)}%"></i></div><small>${fmt(v)} / ${fmt(t)} · ${pc(v,t)}%</small>`:`<small>No target set</small>`;
+const opts=(l,sel)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`).join('');
+
+/* ---------- shell ---------- */
+function draw(){
+ if(!S.me)return;S.ch.forEach(c=>c.destroy());S.ch=[];
+ const nav=[['dash','Dashboard',I.dash],['act','Daily Report',I.act],...(adm()?[['team','Team',I.team]]:[]),['tgt','Targets',I.tgt],['ana','Analytics',I.ana],['lb','Leaderboard',I.lb]];
+ const loading=!(S.ready.u&&S.ready.a);
+ const views={dash,act,team,tgt,ana,lb};
+ const f=document.activeElement,keep=f?.dataset?.keep;
+ $('#root').innerHTML=`<div class="app"><aside class="side"><div class="logo">DIBAKAR TRACKING</div>${nav.map(n=>`<a tabindex="0" data-a="go" data-v="${n[0]}" class="${S.v===n[0]?'on':''}">${n[2]}${n[1]}</a>`).join('')}
+ <div class="who"><b>${esc(S.me.name)}</b><br><small>${adm()?'Admin':'Team member'}</small><button class="btn sm" data-a="out">Sign out</button></div></aside>
+ <main>${loading?'<div style="padding:80px"><div class="spin"></div></div>':views[S.v]()}</main>
+ <nav class="bot">${nav.map(n=>`<a data-a="go" data-v="${n[0]}" class="${S.v===n[0]?'on':''}">${n[2]}${n[1].split(' ')[0]}</a>`).join('')}<a data-a="out">${P('M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3')}Exit</a></nav></div>`;
+ if(!loading){document.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,t0=performance.now();const st=n=>{const k=Math.min(1,(n-t0)/700);e.textContent=fmt(Math.round(to*k));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)});charts?.();charts=null}
+ if(keep){const e=document.querySelector(`[data-keep="${keep}"]`);if(e){e.focus();e.setSelectionRange?.(e.value.length,e.value.length)}}
+}
+let charts=null;
+const stat=(l,v,s='')=>`<div class="glass stat"><small>${l}</small><div class="num" data-n="${v}">0</div>${s}</div>`;
+
+/* ---------- dashboard ---------- */
+function dash(){
+ const l=mine(),td=l.filter(a=>a.date===today()),mo=month(l),scope=adm()?S.users:[S.me];
+ const t=sm(scope.map(u=>u.t||{}),'cc'),cc=sm(mo,'amount'),active=new Set(inR(S.acts,iso(new Date(Date.now()-6*864e5))).map(a=>a.uid)).size;
+ const days=[...Array(14)].map((_,i)=>iso(new Date(Date.now()-(13-i)*864e5)));
+ charts=()=>mk('c1','line',days.map(d=>d.slice(5)),[['Calls',days.map(d=>sm(l.filter(a=>a.date===d),'calls'))],['Follow-ups',days.map(d=>sm(l.filter(a=>a.date===d),'followups'))]]);
+ const rec=[...l].sort((a,b)=>a.date<b.date?1:-1).slice(0,5);
+ return`<h2>Welcome, ${esc(S.me.name)}</h2><p class="muted">Track Performance. Build Leaders. Create Legacy.</p>
+ <div class="grid">${stat('Team members',S.users.length)}${stat('Total enrollments',sm(l,'enrollment'))}${stat('Business volume / CC',sm(l,'amount'))}${stat('Product billing',sm(l,'billing'))}${stat("Today's calls",sm(td,'calls'))}${stat("Today's follow-ups",sm(td,'followups'))}${stat('Active members (7 days)',active)}
+ <div class="glass stat"><small>Monthly achievement</small><div class="num">${t?pc(cc,t)+'%':'—'}</div>${t?bar(cc,t):'<small>Set CC targets to track this</small>'}</div></div>
+ <div class="grid g2"><div class="glass"><h3>Last 14 days</h3><div class="cv"><canvas id="c1"></canvas></div></div>
+ <div class="glass"><h3>Recent reports</h3>${rec.length?`<div class="tw"><table>${rec.map(a=>`<tr><td>${a.date}</td><td>${esc(a.name)}</td><td>${a.calls} calls</td><td>${a.enrollment} enr.</td></tr>`).join('')}</table></div>`:empty('No reports yet','Submit your first daily report to see it here.')}</div></div>`}
+
+/* ---------- daily activity ---------- */
+const blank=()=>({date:today(),uid:S.me.id,location:S.me.location||'',calls:0,followups:0,leads:0,goals:'none',enrollment:0,amount:0,billing:0,remarks:''});
+function act(){
+ const e=S.edit||blank(),isE=!!S.edit,f=S.f;
+ let l=mine().filter(a=>(!f.m||a.uid===f.m)&&(!f.from||a.date>=f.from)&&(!f.to||a.date<=f.to)).sort((a,b)=>a.date<b.date?1:-1);
+ const n=(k,t)=>`<label>${t}<input type="number" name="${k}" min="0" step="any" value="${e[k]||0}" required></label>`;
+ return`<div class="hd"><div><h2>Daily activity</h2><p class="muted">${isE?'Editing the report for '+e.date:'One report per member per day.'}</p></div></div>
+ <form class="glass" data-f="act" style="margin:16px 0">
+ <div class="f2"><label>Date<input type="date" name="date" value="${e.date}" max="${today()}" required ${isE?'readonly':''}></label>
+ <label>Member${adm()&&!isE?`<select name="uid">${opts(S.users.map(u=>[u.id,u.name]),e.uid)}</select>`:`<input value="${esc(uname(e.uid))}" readonly><input type="hidden" name="uid" value="${e.uid}">`}</label>
+ <label>Location<input name="location" value="${esc(e.location)}" required></label>${n('calls','Total calls')}${n('followups','Follow-ups')}${n('leads','New leads')}
+ <label>Goals &amp; closing<select name="goals">${opts([['none','Not covered'],['goals','Goals discussed'],['closing','Closing done']],e.goals)}</select></label>${n('enrollment','Enrollments')}${n('amount','Enrollment amount (CC)')}${n('billing','Product billing')}</div>
+ <div class="f2" style="margin:6px 0 12px">${CHK.map(c=>`<label class="ck"><input type="checkbox" name="${c[0]}" ${e[c[0]]?'checked':''}>${c[1]}</label>`).join('')}</div>
+ <label>Daily remarks<textarea name="remarks" rows="2" maxlength="500">${esc(e.remarks)}</textarea></label>
+ <button class="btn gold">${isE?'Update report':'Submit report'}</button> ${isE?'<button type="button" class="btn" data-a="cancel">Cancel</button>':''}</form>
+ <div class="glass"><div class="hd"><h3>Reports</h3><div class="f2" style="grid-template-columns:repeat(3,minmax(110px,1fr))">${adm()?`<select data-flt="m"><option value="">All members</option>${opts(S.users.map(u=>[u.id,u.name]),f.m)}</select>`:'<span></span>'}<input type="date" data-flt="from" value="${f.from}" aria-label="From"><input type="date" data-flt="to" value="${f.to}" aria-label="To"></div></div>
+ ${l.length?`<div class="tw"><table><tr><th>Date</th><th>Member</th><th>Calls</th><th>Follow-ups</th><th>Leads</th><th>Enr.</th><th>CC</th><th>Billing</th><th></th></tr>${l.map(a=>`<tr><td>${a.date}</td><td>${esc(a.name||uname(a.uid))}</td><td>${a.calls}</td><td>${a.followups}</td><td>${a.leads}</td><td>${a.enrollment}</td><td>${fmt(a.amount)}</td><td>${fmt(a.billing)}</td><td><button class="btn sm" data-a="editA" data-id="${a.id}">Edit</button> ${adm()?`<button class="btn sm red" data-a="delA" data-id="${a.id}">Delete</button>`:''}</td></tr>`).join('')}</table></div>`:empty('No reports found','Change the filters or submit a new report above.')}</div>`}
+
+/* ---------- team ---------- */
+function team(){
+ const ids=new Set(S.users.map(u=>u.id)),roots=S.users.filter(u=>!u.sponsorId||!ids.has(u.sponsorId)),mo=month(S.acts);
+ const node=u=>{const kids=S.users.filter(k=>k.sponsorId===u.id&&k.id!==u.id);const cc=sm(mo.filter(a=>a.uid===u.id),'amount');
+  return`<div class="node" data-s="${esc((u.name+' '+(u.branch||'')+' '+(u.location||'')).toLowerCase())}"><div class="row"><div class="grow"><b>${esc(u.name)}</b> <small>${u.role==='admin'?'Admin · ':''}${esc(u.branch||'No branch')} · ${esc(u.location||'—')}</small><br><small>This month: ${fmt(cc)} CC · Team of ${kids.length}</small></div>
+  <button class="btn sm" data-a="rep" data-id="${u.id}">Reports</button><button class="btn sm" data-a="mem" data-id="${u.id}">Edit</button>${u.id!==S.me.id?`<button class="btn sm red" data-a="delU" data-id="${u.id}">Delete</button>`:''}</div>${kids.map(node).join('')}</div>`};
+ const br=[...new Set(S.users.map(u=>u.branch||'Unassigned'))];
+ return`<div class="hd"><div><h2>Team</h2><p class="muted">${S.users.length} members across ${br.length} branches</p></div><button class="btn gold" data-a="mem">Add member</button></div>
+ <div class="glass" style="margin:16px 0"><input data-keep="q" id="q" placeholder="Search members, branches or locations" aria-label="Search members">${S.users.length?`<div id="tree" style="margin-top:12px">${roots.map(node).join('')}</div>`:empty('No members','Add your first member.')}</div>`}
+function memForm(u={}){
+ const t=u.t||{};const x=(k,l)=>`<label>${l}<input type="number" name="t_${k}" min="0" value="${t[k]||0}"></label>`;
+ modal(`<h3>${u.id?'Edit member':'Add member'}</h3><form data-f="mem" data-id="${u.id||''}"><div class="f2"><label>Name<input name="name" value="${esc(u.name)}" required></label>
+ ${u.id?'':'<label>Email<input name="email" type="email" required></label><label>Temporary password<input name="password" minlength="6" required></label>'}
+ <label>Location<input name="location" value="${esc(u.location)}"></label><label>Branch<input name="branch" list="bl" value="${esc(u.branch)}"><datalist id="bl">${[...new Set(S.users.map(a=>a.branch).filter(Boolean))].map(b=>`<option>${esc(b)}</option>`).join('')}</datalist></label>
+ <label>Sponsor / leader<select name="sponsorId"><option value="">None (top of hierarchy)</option>${opts(S.users.filter(a=>a.id!==u.id).map(a=>[a.id,a.name]),u.sponsorId)}</select></label></div>
+ <h3 style="margin-top:6px">Targets</h3><div class="f2">${x('calls','Daily calls')}${x('fu','Daily follow-ups')}${x('enr','Monthly enrollments')}${x('cc','Monthly CC')}${x('bill','Monthly billing')}</div>
+ <button class="btn gold">Save</button> <button type="button" class="btn" data-a="close">Cancel</button></form>`)}
+
+/* ---------- targets ---------- */
+function tgt(){
+ const sc=adm()?S.users:[S.me],td=S.acts.filter(a=>a.date===today()),mo=month(S.acts),done=new Set(td.map(a=>a.uid));
+ return`<h2>Targets</h2><p class="muted">Daily and monthly progress</p>
+ <div class="grid">${adm()?`<div class="glass stat"><small>Team activity completion today</small><div class="num">${pc(S.users.filter(u=>done.has(u.id)).length,S.users.length)}%</div>${bar(S.users.filter(u=>done.has(u.id)).length,S.users.length)}</div>`:''}</div>
+ <div class="glass"><div class="tw"><table><tr><th>Member</th><th>Calls today</th><th>Follow-ups today</th><th>Enrollments</th><th>CC</th><th>Billing</th>${adm()?'<th></th>':''}</tr>
+ ${sc.map(u=>{const t=u.t||{},d=td.filter(a=>a.uid===u.id),m=mo.filter(a=>a.uid===u.id);return`<tr><td>${esc(u.name)}</td><td>${bar(sm(d,'calls'),t.calls)}</td><td>${bar(sm(d,'followups'),t.fu)}</td><td>${bar(sm(m,'enrollment'),t.enr)}</td><td>${bar(sm(m,'amount'),t.cc)}</td><td>${bar(sm(m,'billing'),t.bill)}</td>${adm()?`<td><button class="btn sm" data-a="mem" data-id="${u.id}">Set</button></td>`:''}</tr>`}).join('')}</table></div></div>`}
+
+/* ---------- analytics ---------- */
+function filt(){return inR(mine(),S.an.from,S.an.to)}
+function ana(){
+ const l=filt(),pairs=(fn)=>grp(l,fn),d=pairs(a=>a.date),w=pairs(a=>wk(a.date)),m=pairs(a=>a.date.slice(0,7));
+ const mem=grp(l,a=>a.uid),br=grp(l,a=>S.users.find(u=>u.id===a.uid)?.branch||'Unassigned');
+ charts=()=>{mk('a1','line',d.map(x=>x[0].slice(5)),[['Calls',d.map(x=>sm(x[1],'calls'))],['Follow-ups',d.map(x=>sm(x[1],'followups'))]]);
+  mk('a2','bar',w.map(x=>x[0].slice(5)),[['Enrollments',w.map(x=>sm(x[1],'enrollment'))],['Leads',w.map(x=>sm(x[1],'leads'))]]);
+  mk('a3','line',m.map(x=>x[0]),[['CC',m.map(x=>sm(x[1],'amount'))],['Product billing',m.map(x=>sm(x[1],'billing'))]]);
+  mk('a4','bar',mem.map(x=>uname(x[0])),[['CC',mem.map(x=>sm(x[1],'amount'))],['Billing',mem.map(x=>sm(x[1],'billing'))]]);
+  mk('a5','bar',br.map(x=>x[0]),[['CC',br.map(x=>sm(x[1],'amount'))],['Enrollments',br.map(x=>sm(x[1],'enrollment'))]])};
+ const c=(id,t)=>`<div class="glass"><h3>${t}</h3><div class="cv"><canvas id="${id}"></canvas></div></div>`;
+ return`<div class="hd"><div><h2>Analytics</h2><p class="muted">${l.length} reports in range</p></div><div class="row" style="border:0"><input type="date" data-an="from" value="${S.an.from}" aria-label="From"><input type="date" data-an="to" value="${S.an.to}" aria-label="To"><button class="btn gold" data-a="csv">Download CSV</button></div></div>
+ ${l.length?`<div class="grid g2">${c('a1','Daily performance')}${c('a2','Weekly enrollments &amp; leads')}${c('a3','Monthly CC &amp; billing growth')}${c('a4','Member comparison')}${c('a5','Branch comparison')}</div>`:empty('No data in this range','Pick a wider date range or submit reports.')}`}
+
+/* ---------- leaderboard ---------- */
+function lb(){
+ const p=S.lbp,l=p==='month'?month(S.acts):p==='week'?inR(S.acts,wk(today())):S.acts;
+ const by=grp(l,a=>a.uid).map(([id,r])=>({id,enr:sm(r,'enrollment'),cc:sm(r,'amount'),bill:sm(r,'billing'),sc:r.reduce((t,a)=>t+score(a),0)}));
+ const card=(t,k,f=fmt)=>{const r=[...by].sort((a,b)=>b[k]-a[k]).filter(x=>x[k]>0).slice(0,5);return`<div class="glass"><h3>${t}</h3>${r.length?r.map((x,i)=>`<div class="rank r${i+1}"><b>${i+1}</b><span>${esc(uname(x.id))}</span><span>${f(x[k])}</span></div>`).join(''):empty('No entries yet','Rankings appear after the first reports.')}</div>`};
+ return`<div class="hd"><div><h2>Leaderboard</h2><p class="muted">Top performers</p></div><select data-lbp style="width:auto">${opts([['week','This week'],['month','This month'],['all','All time']],p)}</select></div>
+ <div class="grid g2" style="margin-top:16px">${card('Top performers','sc')}${card('Most enrollments','enr')}${card('Highest CC','cc')}${card('Best daily activity','sc')}${card('Highest product billing','bill')}</div>`}
+
+/* ---------- events ---------- */
+const A={
+ go:e=>{S.v=e.dataset.v;draw()},
+ out:()=>signOut(auth),close:closeM,cancel:()=>{S.edit=null;draw()},
+ mem:e=>memForm(S.users.find(u=>u.id===e.dataset.id)||{}),
+ rep:e=>{S.f={m:e.dataset.id,from:'',to:''};S.v='act';draw()},
+ editA:e=>{S.edit=S.acts.find(a=>a.id===e.dataset.id);draw();scrollTo(0,0)},
+ delA:async e=>{if(!await ask('Delete this report? This cannot be undone.'))return;try{await deleteDoc(doc(db,'activities',e.dataset.id));toast('Report deleted')}catch(x){toast(errMsg(x),1)}},
+ delU:async e=>{if(!await ask('Delete this member profile? Their reports stay, but they lose access. Remove their login in Firebase Authentication too.'))return;try{await deleteDoc(doc(db,'users',e.dataset.id));toast('Member deleted')}catch(x){toast(errMsg(x),1)}},
+ csv:()=>{const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,h=['date','member','location','calls','followups','leads',...CHK.map(c=>c[0]),'goals','enrollment','amount','billing','remarks'];
+  const rows=filt().sort((a,b)=>a.date<b.date?-1:1).map(a=>[a.date,a.name||uname(a.uid),a.location,a.calls,a.followups,a.leads,...CHK.map(c=>a[c[0]]?'yes':'no'),a.goals,a.enrollment,a.amount,a.billing,a.remarks].map(q).join(','));
+  const u=URL.createObjectURL(new Blob([[h.join(','),...rows].join('\n')],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download=`dibakar-tracking-${S.an.from}_${S.an.to}.csv`;a.click();URL.revokeObjectURL(u)}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a])A[t.dataset.a](t)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('a[data-a]'))e.target.click()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){const v=e.target.value.toLowerCase();document.querySelectorAll('#tree .node').forEach(n=>n.style.display=n.dataset.s.includes(v)||n.querySelector('.node[data-s*="'+v.replace(/"/g,'')+'"]')?'':'none')}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.flt){S.f[t.dataset.flt]=t.value;draw()}else if(t.dataset.an){S.an[t.dataset.an]=t.value;draw()}else if('lbp'in t.dataset){S.lbp=t.value;draw()}});
+document.addEventListener('submit',async e=>{
+ const f=e.target.dataset.f;if(!f)return;e.preventDefault();const fd=new FormData(e.target),b=e.target.querySelector('button:not([type])');b&&(b.disabled=true);
+ try{
+  if(f==='login'){const em=fd.get('email'),pw=fd.get('password');
+   if(S.first){const c=await createUserWithEmailAndPassword(auth,em,pw),w=writeBatch(db);w.set(doc(db,'users',c.user.uid),{name:fd.get('name'),email:em,role:'admin',createdAt:serverTimestamp()});w.set(doc(db,'settings','bootstrap'),{by:c.user.uid});await w.commit()}
+   else await signInWithEmailAndPassword(auth,em,pw)}
+  if(f==='act'){
+   const n=k=>Math.max(0,+fd.get(k)||0),date=fd.get('date'),uid=fd.get('uid');
+   if(date>today())throw Error('The date cannot be in the future.');
+   const o={uid,name:uname(uid),date,location:fd.get('location').trim(),calls:n('calls'),followups:n('followups'),leads:n('leads'),goals:fd.get('goals'),enrollment:n('enrollment'),amount:n('amount'),billing:n('billing'),remarks:fd.get('remarks').trim(),updatedAt:serverTimestamp(),...Object.fromEntries(CHK.map(c=>[c[0],fd.get(c[0])==='on']))};
+   const id=uid+'_'+date;if(!S.edit&&S.acts.some(a=>a.id===id)&&!await ask('A report already exists for this member and date. Replace it?')){b.disabled=false;return}
+   await setDoc(doc(db,'activities',id),o);S.edit=null;toast('Report saved');draw()}
+  if(f==='mem'){const id=e.target.dataset.id,T=Object.fromEntries(['calls','fu','enr','cc','bill'].map(k=>[k,Math.max(0,+fd.get('t_'+k)||0)]));
+   const o={name:fd.get('name').trim(),location:fd.get('location').trim(),branch:fd.get('branch').trim(),sponsorId:fd.get('sponsorId'),t:T};
+   if(id)await setDoc(doc(db,'users',id),o,{merge:true});
+   else{const c=await createUserWithEmailAndPassword(auth2,fd.get('email'),fd.get('password'));await signOut(auth2);await setDoc(doc(db,'users',c.user.uid),{...o,email:fd.get('email'),role:'member',createdAt:serverTimestamp()})}
+   closeM();toast('Member saved')}
+ }catch(x){toast(errMsg(x),1);b&&(b.disabled=false)}
+});
+</script></body></html>
