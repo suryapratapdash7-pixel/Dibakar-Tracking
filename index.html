@@ -1,10 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>DIBAKAR TRACKING</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
+
 :root{--bg:#050505;--gold:#D4AF37;--gold2:#f3d98b;--tx:#f5f1e6;--mu:#9b9482;--gl:rgba(255,255,255,.045);--bd:rgba(212,175,55,.22);--ok:#7bd88f;--er:#ff6b6b}
 *{box-sizing:border-box;margin:0}
 body{background:radial-gradient(900px 500px at 85% -10%,rgba(212,175,55,.14),transparent),var(--bg);color:var(--tx);font:15px/1.5 Manrope,system-ui,sans-serif;min-height:100vh}
@@ -54,15 +58,47 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;text-align:left;
 .bot{display:flex;position:fixed;left:0;right:0;bottom:0;background:#0a0a09;border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:40;justify-content:space-around}
 .bot a{flex-direction:column;gap:2px;font-size:11px;padding:6px 8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- additions: iPhone / mobile polish, status pills, admin switch, loading states ---- */
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+.app,.auth{min-height:100vh;min-height:100dvh}
+.auth{padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.fl{grid-template-columns:repeat(3,minmax(110px,1fr))!important}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--bd);border-radius:12px;margin-bottom:16px;background:#0c0c0c}
+.seg button{border:0;background:transparent;color:var(--mu);padding:9px 6px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{background:rgba(212,175,55,.16);color:var(--gold2)}
+.pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--gold2);vertical-align:middle}
+.pill.off{color:var(--er);border-color:#5a2a2a}
+.lnk{background:none;border:0;color:var(--gold2);cursor:pointer;font:inherit;font-size:13px;padding:6px 0;text-decoration:underline}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.busy::after{content:"";display:inline-block;width:13px;height:13px;margin-left:8px;border:2px solid rgba(0,0,0,.25);border-top-color:#111;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+.errbox{border-color:var(--er)}
+.uid{display:block;margin:10px 0;padding:10px;border-radius:10px;background:#0c0c0c;border:1px dashed var(--bd);word-break:break-all;user-select:all;-webkit-user-select:all;font-size:13px}
+#modal .glass{max-height:92vh;max-height:92dvh}
+.off-row{opacity:.55}
+@media(max-width:800px){
+ input,select,textarea{font-size:16px}
+ .fl{grid-template-columns:1fr!important}
+ .bot a{flex:1;min-width:0;padding:6px 2px;font-size:10px;text-align:center}
+ .bot svg{width:19px;height:19px}
+ main{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+ #toasts{left:14px;right:14px}
+ .stat .num{font-size:34px}
+ h2{font-size:26px}
+ .brand{font-size:38px}
+ .row .btn.sm{padding:8px 12px}
+}
 </style></head>
 <body>
-<div id="splash"><div class="spin"></div></div><div id="root"></div><div id="modal"></div><div id="toasts"></div>
+<div id="splash"><div class="spin"></div></div><div id="root"></div><div id="modal"></div><div id="toasts" aria-live="polite"></div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,collection,doc,getDoc,setDoc,deleteDoc,onSnapshot,writeBatch,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,collection,doc,getDoc,setDoc,deleteDoc,onSnapshot,writeBatch,serverTimestamp,query,where}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// Paste your Firebase web app config here (Project settings > Your apps). These values are public identifiers, not secrets; Firestore rules protect the data.
+// Firebase web app config. These values are public identifiers, not secrets: access is enforced by Firestore Security Rules (see firestore.rules).
 const firebaseConfig = {
   apiKey: "AIzaSyA8JNQgTpZDObe59VYSRdWMSnfo7N7tIXc",
   authDomain: "dibakar-ff229.firebaseapp.com",
@@ -78,41 +114,100 @@ const fmt=n=>Number(n||0).toLocaleString('en-IN'),iso=d=>new Date(d.getTime()-d.
 const sm=(l,k)=>l.reduce((t,a)=>t+(+a[k]||0),0),pc=(v,t)=>t?Math.min(100,Math.round(v/t*100)):0;
 const P=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 const I={dash:P('M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'),act:P('M3 12h4l3-8 4 16 3-8h4'),team:P('M16 11a4 4 0 100-8 4 4 0 000 8zM4 21v-1a6 6 0 0112 0v1M20 21v-1a5 5 0 00-3-4.6'),tgt:P('M12 22a10 10 0 100-20 10 10 0 000 20zM12 17a5 5 0 100-10 5 5 0 000 10z'),ana:P('M4 20V10M10 20V4M16 20v-8M22 20H2'),lb:P('M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H3v2a4 4 0 004 4M17 6h4v2a4 4 0 01-4 4')};
-const S={me:null,users:[],acts:[],v:'dash',ch:[],edit:null,f:{m:'',from:'',to:''},an:{from:iso(new Date(Date.now()-29*864e5)),to:today()},lbp:'month',ready:{u:0,a:0},unsub:[]};
+const S={me:null,isAdmin:false,adminIds:new Set(),users:[],acts:[],uOwn:[],uBr:[],aOwn:[],aBr:[],br:null,v:'dash',ch:[],edit:null,f:{m:'',from:'',to:''},an:{from:iso(new Date(Date.now()-29*864e5)),to:today()},lbp:'month',ready:{},need:[],loadErr:'',unsub:[],brUnsub:[],mode:'member',expect:null,draft:''};
 const CHK=[['secret','Secret industry explained'],['doubt','Doubt clearing'],['session','8 PM session attended'],['product','Product knowledge'],['personal','Personal interaction']];
-let app,auth,db,auth2,adm=()=>S.me?.role==='admin';
+let app,auth,db,auth2;const adm=()=>S.isAdmin;
+const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 
-function toast(m,er){const t=document.createElement('div');t.className='toast'+(er?' er':'');t.textContent=m;$('#toasts').append(t);setTimeout(()=>t.remove(),3800)}
+function toast(m,er){const t=document.createElement('div');t.className='toast'+(er?' er':'');t.textContent=m;$('#toasts').append(t);setTimeout(()=>t.remove(),er?6000:3800)}
 function modal(h){$('#modal').innerHTML=`<div class="glass">${h}</div>`;$('#modal').classList.add('on')}
 function closeM(){$('#modal').classList.remove('on')}
 const ask=m=>new Promise(r=>{modal(`<h3>Please confirm</h3><p>${esc(m)}</p><div class="row" style="border:0"><button class="btn red" id="y">Yes, continue</button><button class="btn" id="n">Cancel</button></div>`);$('#y').onclick=()=>{closeM();r(true)};$('#n').onclick=()=>{closeM();r(false)}});
-const errMsg=e=>({'auth/invalid-credential':'Email or password is incorrect.','auth/email-already-in-use':'That email already has an account.','auth/weak-password':'Use a password of at least 6 characters.','auth/network-request-failed':'Network problem. Check your connection and try again.','permission-denied':'You do not have permission to do that.'}[e.code]||e.message||'Something went wrong.');
+const errMsg=e=>({
+ 'auth/invalid-credential':'Email or password is incorrect.','auth/wrong-password':'Email or password is incorrect.','auth/user-not-found':'Email or password is incorrect.','auth/invalid-email':'Enter a valid email address.',
+ 'auth/email-already-in-use':'That email already has an account.','auth/weak-password':'Use a password of at least 6 characters.','auth/too-many-requests':'Too many attempts. Wait a few minutes and try again.',
+ 'auth/user-disabled':'This account has been disabled. Contact your admin.','auth/operation-not-allowed':'Email/Password sign-in is not enabled in Firebase Authentication.',
+ 'auth/network-request-failed':'Network problem. Check your connection and try again.','auth/unauthorized-domain':'This website address is not authorised in Firebase (Authentication > Settings > Authorized domains).',
+ 'auth/api-key-not-valid.-please-pass-a-valid-api-key.':'The Firebase API key is not valid.','permission-denied':'You do not have permission to do that.','unavailable':'Cannot reach the database right now. Check your connection.',
+ 'failed-precondition':'The database is not ready for this request. Try again shortly.','unauthenticated':'Your session has expired. Please sign in again.'
+}[e?.code]||e?.message||'Something went wrong.');
 
 /* ---------- boot ---------- */
-if(firebaseConfig.apiKey.startsWith('YOUR')){$('#splash').remove();$('#root').innerHTML=`<div class="auth"><div class="glass authbox"><h1 class="brand">Connect Firebase</h1><p class="tag">Open index.html and paste your Firebase web config into <b>firebaseConfig</b>. Then enable Email/Password sign-in, create a Firestore database and publish firestore.rules.</p></div></div>`}
+const loadingScreen='<div class="auth"><div class="spin" aria-label="Loading"></div></div>';
+function fail(msg,again){$('#splash')?.remove();$('#root').innerHTML=`<div class="auth"><div class="glass authbox errbox"><h2>Something went wrong</h2><p class="muted" style="margin:8px 0 16px">${esc(msg)}</p>${again?'<button class="btn gold" style="width:100%;margin-bottom:8px" data-a="again">Try again</button>':'<button class="btn gold" style="width:100%;margin-bottom:8px" data-a="reload">Reload</button>'}${S.me||auth?.currentUser?'<button class="btn" style="width:100%" data-a="out">Sign out</button>':''}</div></div>`}
+if(firebaseConfig.apiKey.startsWith('YOUR')){$('#splash').remove();$('#root').innerHTML=`<div class="auth"><div class="glass authbox"><h1 class="brand">Connect Firebase</h1><p class="tag">Open index.html and paste your Firebase web config into <b>firebaseConfig</b>.</p></div></div>`}
 else boot();
 
-async function boot(){
- app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);auth2=getAuth(initializeApp(firebaseConfig,'second'));
- onAuthStateChanged(auth,async u=>{
-  S.unsub.forEach(f=>f());S.unsub=[];S.me=null;
-  if(!u){try{S.first=!(await getDoc(doc(db,'settings','bootstrap'))).exists()}catch{S.first=false}authView();$('#splash').remove();return}
-  try{
-   let s=await getDoc(doc(db,'users',u.uid));
-   for(let i=0;!s.exists()&&i<4;i++){await new Promise(r=>setTimeout(r,500));s=await getDoc(doc(db,'users',u.uid))}
-   if(!s.exists()){toast('This account has no member profile. Ask an admin to add you.',1);return signOut(auth)}
-   S.me={id:u.uid,...s.data()};S.ready={u:0,a:0};S.v='dash';
-   const er=e=>toast(errMsg(e),1);
-   S.unsub.push(onSnapshot(collection(db,'users'),q=>{S.users=q.docs.map(d=>({id:d.id,...d.data()}));S.ready.u=1;const m=S.users.find(x=>x.id===u.uid);if(m)S.me={...S.me,...m};draw()},er));
-   S.unsub.push(onSnapshot(collection(db,'activities'),q=>{S.acts=q.docs.map(d=>({id:d.id,...d.data()}));S.ready.a=1;draw()},er));
-  }catch(e){toast(errMsg(e),1)}
-  $('#splash')?.remove();draw();
- });
+function boot(){
+ try{app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);auth2=getAuth(initializeApp(firebaseConfig,'second'))}
+ catch(e){fail(errMsg(e));return}
+ const t=setTimeout(()=>{const s=$('#splash');if(s)s.innerHTML='<div class="glass authbox" style="margin:auto;text-align:center"><div class="spin"></div><p class="muted" style="margin:16px 0">Taking longer than usual. Check your connection.</p><button class="btn gold" data-a="reload">Reload</button></div>'},12000);
+ onAuthStateChanged(auth,u=>{clearTimeout(t);session(u)},e=>{clearTimeout(t);fail(errMsg(e))});
 }
+function stopAll(){S.unsub.forEach(f=>f());S.unsub=[];S.brUnsub.forEach(f=>f());S.brUnsub=[]}
+async function session(u){
+ stopAll();
+ Object.assign(S,{me:null,isAdmin:false,adminIds:new Set(),users:[],acts:[],uOwn:[],uBr:[],aOwn:[],aBr:[],br:null,edit:null,v:'dash',f:{m:'',from:'',to:''},loadErr:'',ready:{},need:[]});
+ closeM();
+ if(!u){authView();$('#splash')?.remove();return}
+ $('#splash')?.remove();$('#root').innerHTML=loadingScreen;
+ try{
+  const[as,us]=await Promise.all([getDoc(doc(db,'admins',u.uid)),getDoc(doc(db,'users',u.uid))]);
+  S.isAdmin=as.exists();
+  if(S.expect==='admin'&&!S.isAdmin){S.expect=null;S.mode='member';toast('This account is not an administrator. Use the Team member tab.',1);return signOut(auth)}
+  S.expect=null;
+  let p=us.exists()?us.data():null;
+  if(!p&&S.isAdmin){p={name:(u.email||'Admin').split('@')[0],email:u.email||'',role:'admin',active:true,branch:'',location:'',createdAt:serverTimestamp()};await setDoc(doc(db,'users',u.uid),p);delete p.createdAt}
+  if(!p)return noAccess(u);
+  if(p.active===false&&!S.isAdmin){toast('Your account has been deactivated. Contact your admin.',1);return signOut(auth)}
+  S.me={id:u.uid,...p};listen();
+ }catch(e){fail(errMsg(e),true)}
+}
+function noAccess(u){$('#root').innerHTML=`<div class="auth"><div class="glass authbox"><h2>No access yet</h2><p class="muted" style="margin:8px 0">${esc(u.email||'This account')} is signed in, but it is not linked to a team profile. Ask your admin to add you.</p><p class="muted"><small>Administrators: create the admin record for this user ID in Firestore (see the setup guide).</small></p><span class="uid">${esc(u.uid)}</span><button class="btn" data-a="out" style="width:100%">Sign out</button></div></div>`}
 function authView(){
+ const ad=S.mode==='admin';
  $('#root').innerHTML=`<div class="auth"><div class="glass authbox"><h1 class="brand">DIBAKAR<br>TRACKING</h1><p class="tag">Track Performance. Build Leaders. Create Legacy.</p>
- <form data-f="login">${S.first?'<label>Your name<input name="name" required></label>':''}<label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="6" required></label>
- <button class="btn gold" style="width:100%">${S.first?'Create admin account':'Sign in'}</button></form>${S.first?'<p class="muted" style="margin-top:12px">No admin exists yet. The first account you create becomes the admin.</p>':''}</div></div>`}
+ <div class="seg"><button type="button" data-a="mode" data-m="member" class="${ad?'':'on'}">Team member</button><button type="button" data-a="mode" data-m="admin" class="${ad?'on':''}">Admin</button></div>
+ <form data-f="login"><label>Email<input name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" value="${esc(S.draft)}" required></label><label>Password<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+ <button class="btn gold" style="width:100%">${ad?'Sign in as admin':'Sign in'}</button></form>
+ <button type="button" class="lnk" data-a="reset">Forgot password?</button>
+ <p class="muted" style="margin-top:6px"><small>${ad?'Admin access is verified on the server. Accounts without admin rights are refused.':'Accounts are created by your admin. There is no public sign-up.'}</small></p></div></div>`}
+
+/* ---------- live data (admin: everything; member: own + own branch only) ---------- */
+function mergeM(){const m=a=>[...new Map(a.map(x=>[x.id,x])).values()];S.users=m([...S.uOwn,...S.uBr]);S.acts=m([...S.aOwn,...S.aBr])}
+function listen(){
+ stopAll();S.loadErr='';S.ready={};S.br=null;
+ const er=k=>e=>{S.loadErr=errMsg(e);S.ready[k]=1;draw()};
+ const L=(t,k,fn)=>S.unsub.push(onSnapshot(t,s=>{fn(s);S.ready[k]=1;draw()},er(k)));
+ if(adm()){
+  S.need=['u','a','m'];
+  L(collection(db,'users'),'u',s=>{S.users=rows(s);const m=S.users.find(x=>x.id===S.me.id);if(m)S.me={...S.me,...m}});
+  L(collection(db,'activities'),'a',s=>{S.acts=rows(s)});
+  L(collection(db,'admins'),'m',s=>{S.adminIds=new Set(s.docs.map(d=>d.id))});
+ }else{
+  S.need=['o','oa','bu','ba'];
+  L(doc(db,'users',S.me.id),'o',s=>{
+   if(!s.exists()){toast('Your member profile was removed.',1);signOut(auth);return}
+   const p={id:s.id,...s.data()};
+   if(p.active===false){toast('Your account has been deactivated. Contact your admin.',1);signOut(auth);return}
+   S.uOwn=[p];S.me={...S.me,...p};mergeM();branch(p.branch||'')});
+  L(query(collection(db,'activities'),where('uid','==',S.me.id)),'oa',s=>{S.aOwn=rows(s);mergeM()});
+ }
+ draw();
+}
+function branch(b){
+ if(b===S.br)return;S.br=b;S.brUnsub.forEach(f=>f());S.brUnsub=[];S.uBr=[];S.aBr=[];
+ if(!b){S.ready.bu=S.ready.ba=1;mergeM();return}
+ S.ready.bu=S.ready.ba=0;
+ const er=k=>e=>{S.loadErr=errMsg(e);S.ready[k]=1;draw()};
+ S.brUnsub.push(onSnapshot(query(collection(db,'users'),where('branch','==',b)),s=>{S.uBr=rows(s);S.ready.bu=1;mergeM();draw()},er('bu')));
+ S.brUnsub.push(onSnapshot(query(collection(db,'activities'),where('branch','==',b)),s=>{S.aBr=rows(s);S.ready.ba=1;mergeM();draw()},er('ba')));
+}
+async function syncBranch(only,br){
+ const bu=Object.fromEntries(S.users.map(u=>[u.id,u.branch||'']));if(only)bu[only]=br;
+ const todo=S.acts.filter(a=>(!only||a.uid===only)&&a.uid in bu&&(a.branch??'')!==bu[a.uid]);
+ for(let i=0;i<todo.length;i+=400){const w=writeBatch(db);todo.slice(i,i+400).forEach(a=>w.update(doc(db,'activities',a.id),{branch:bu[a.uid]}));await w.commit()}
+ return todo.length}
 
 /* ---------- data helpers ---------- */
 const mine=()=>adm()?S.acts:S.acts.filter(a=>a.uid===S.me.id);
@@ -122,7 +217,9 @@ const month=l=>l.filter(a=>a.date?.slice(0,7)===today().slice(0,7));
 const score=a=>(+a.calls||0)+(+a.followups||0)+(+a.leads||0)+10*CHK.filter(c=>a[c[0]]).length;
 const wk=d=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return iso(x)};
 function grp(l,fn){const m={};l.forEach(a=>(m[fn(a)]??=[]).push(a));return Object.entries(m).sort((a,b)=>a[0]<b[0]?-1:1)}
-function mk(id,type,labels,sets){const C=['#D4AF37','#f5f1e6','#8c6d1f'];const el=$('#'+id);if(!el)return;S.ch.push(new Chart(el,{type,data:{labels,datasets:sets.map((d,i)=>({label:d[0],data:d[1],borderColor:C[i],backgroundColor:type==='line'?C[i]+'22':C[i],tension:.35,fill:type==='line',borderRadius:6}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cfc8b4'}}},scales:{x:{ticks:{color:'#9b9482'},grid:{display:false}},y:{ticks:{color:'#9b9482'},grid:{color:'#ffffff12'}}}}}))}
+let chartWarned=false;
+function mk(id,type,labels,sets){if(typeof Chart==='undefined'){if(!chartWarned){chartWarned=true;toast('Charts could not load. Check your connection and reload.',1)}return}
+ const C=['#D4AF37','#f5f1e6','#8c6d1f'];const el=$('#'+id);if(!el)return;S.ch.push(new Chart(el,{type,data:{labels,datasets:sets.map((d,i)=>({label:d[0],data:d[1],borderColor:C[i],backgroundColor:type==='line'?C[i]+'22':C[i],tension:.35,fill:type==='line',borderRadius:6}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cfc8b4'}}},scales:{x:{ticks:{color:'#9b9482'},grid:{display:false}},y:{ticks:{color:'#9b9482'},grid:{color:'#ffffff12'}}}}}))}
 const empty=(t,s)=>`<div class="empty"><b>${t}</b>${s}</div>`;
 const bar=(v,t)=>t?`<div class="bar"><i style="width:${pc(v,t)}%"></i></div><small>${fmt(v)} / ${fmt(t)} · ${pc(v,t)}%</small>`:`<small>No target set</small>`;
 const opts=(l,sel)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`).join('');
@@ -130,15 +227,17 @@ const opts=(l,sel)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===sel?' selecte
 /* ---------- shell ---------- */
 function draw(){
  if(!S.me)return;S.ch.forEach(c=>c.destroy());S.ch=[];
- const nav=[['dash','Dashboard',I.dash],['act','Daily Report',I.act],...(adm()?[['team','Team',I.team]]:[]),['tgt','Targets',I.tgt],['ana','Analytics',I.ana],['lb','Leaderboard',I.lb]];
- const loading=!(S.ready.u&&S.ready.a);
+ if(S.v==='team'&&!adm())S.v='dash';
+ const nav=[['dash','Dashboard',I.dash,'Home'],['act','Daily Report',I.act,'Daily'],...(adm()?[['team','Team',I.team,'Team']]:[]),['tgt','Targets',I.tgt,'Targets'],['ana','Analytics',I.ana,'Stats'],['lb','Leaderboard',I.lb,'Ranks']];
+ const loading=S.need.some(k=>!S.ready[k]),show=!loading&&!S.loadErr;
  const views={dash,act,team,tgt,ana,lb};
  const f=document.activeElement,keep=f?.dataset?.keep;
+ const body=S.loadErr?`<div class="glass errbox" style="max-width:520px;margin:40px auto"><h3>Could not load your data</h3><p class="muted" style="margin-bottom:14px">${esc(S.loadErr)}</p><button class="btn gold" data-a="retry">Try again</button></div>`:loading?'<div style="padding:80px"><div class="spin" aria-label="Loading data"></div></div>':views[S.v]();
  $('#root').innerHTML=`<div class="app"><aside class="side"><div class="logo">DIBAKAR TRACKING</div>${nav.map(n=>`<a tabindex="0" data-a="go" data-v="${n[0]}" class="${S.v===n[0]?'on':''}">${n[2]}${n[1]}</a>`).join('')}
- <div class="who"><b>${esc(S.me.name)}</b><br><small>${adm()?'Admin':'Team member'}</small><button class="btn sm" data-a="out">Sign out</button></div></aside>
- <main>${loading?'<div style="padding:80px"><div class="spin"></div></div>':views[S.v]()}</main>
- <nav class="bot">${nav.map(n=>`<a data-a="go" data-v="${n[0]}" class="${S.v===n[0]?'on':''}">${n[2]}${n[1].split(' ')[0]}</a>`).join('')}<a data-a="out">${P('M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3')}Exit</a></nav></div>`;
- if(!loading){document.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,t0=performance.now();const st=n=>{const k=Math.min(1,(n-t0)/700);e.textContent=fmt(Math.round(to*k));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)});charts?.();charts=null}
+ <div class="who"><b>${esc(S.me.name)}</b><br><small>${adm()?'Admin':'Team member'}${!adm()&&S.me.branch?' · '+esc(S.me.branch):''}</small><button class="btn sm" data-a="out">Sign out</button></div></aside>
+ <main>${body}</main>
+ <nav class="bot">${nav.map(n=>`<a tabindex="0" data-a="go" data-v="${n[0]}" class="${S.v===n[0]?'on':''}">${n[2]}${n[3]}</a>`).join('')}<a tabindex="0" data-a="out">${P('M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3')}Exit</a></nav></div>`;
+ if(show){document.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,t0=performance.now();const st=n=>{const k=Math.min(1,(n-t0)/700);e.textContent=fmt(Math.round(to*k));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)});charts?.();charts=null}
  if(keep){const e=document.querySelector(`[data-keep="${keep}"]`);if(e){e.focus();e.setSelectionRange?.(e.value.length,e.value.length)}}
 }
 let charts=null;
@@ -152,44 +251,45 @@ function dash(){
  charts=()=>mk('c1','line',days.map(d=>d.slice(5)),[['Calls',days.map(d=>sm(l.filter(a=>a.date===d),'calls'))],['Follow-ups',days.map(d=>sm(l.filter(a=>a.date===d),'followups'))]]);
  const rec=[...l].sort((a,b)=>a.date<b.date?1:-1).slice(0,5);
  return`<h2>Welcome, ${esc(S.me.name)}</h2><p class="muted">Track Performance. Build Leaders. Create Legacy.</p>
- <div class="grid">${stat('Team members',S.users.length)}${stat('Total enrollments',sm(l,'enrollment'))}${stat('Business volume / CC',sm(l,'amount'))}${stat('Product billing',sm(l,'billing'))}${stat("Today's calls",sm(td,'calls'))}${stat("Today's follow-ups",sm(td,'followups'))}${stat('Active members (7 days)',active)}
+ <div class="grid">${stat(adm()?'Team members':'Branch members',S.users.length)}${stat('Total enrollments',sm(l,'enrollment'))}${stat('Business volume / CC',sm(l,'amount'))}${stat('Product billing',sm(l,'billing'))}${stat("Today's calls",sm(td,'calls'))}${stat("Today's follow-ups",sm(td,'followups'))}${stat('Active members (7 days)',active)}
  <div class="glass stat"><small>Monthly achievement</small><div class="num">${t?pc(cc,t)+'%':'—'}</div>${t?bar(cc,t):'<small>Set CC targets to track this</small>'}</div></div>
  <div class="grid g2"><div class="glass"><h3>Last 14 days</h3><div class="cv"><canvas id="c1"></canvas></div></div>
- <div class="glass"><h3>Recent reports</h3>${rec.length?`<div class="tw"><table>${rec.map(a=>`<tr><td>${a.date}</td><td>${esc(a.name)}</td><td>${a.calls} calls</td><td>${a.enrollment} enr.</td></tr>`).join('')}</table></div>`:empty('No reports yet','Submit your first daily report to see it here.')}</div></div>`}
+ <div class="glass"><h3>Recent reports</h3>${rec.length?`<div class="tw"><table>${rec.map(a=>`<tr><td>${esc(a.date)}</td><td>${esc(a.name)}</td><td>${esc(a.calls)} calls</td><td>${esc(a.enrollment)} enr.</td></tr>`).join('')}</table></div>`:empty('No reports yet','Submit your first daily report to see it here.')}</div></div>`}
 
 /* ---------- daily activity ---------- */
 const blank=()=>({date:today(),uid:S.me.id,location:S.me.location||'',calls:0,followups:0,leads:0,goals:'none',enrollment:0,amount:0,billing:0,remarks:''});
 function act(){
  const e=S.edit||blank(),isE=!!S.edit,f=S.f;
  let l=mine().filter(a=>(!f.m||a.uid===f.m)&&(!f.from||a.date>=f.from)&&(!f.to||a.date<=f.to)).sort((a,b)=>a.date<b.date?1:-1);
- const n=(k,t)=>`<label>${t}<input type="number" name="${k}" min="0" step="any" value="${e[k]||0}" required></label>`;
- return`<div class="hd"><div><h2>Daily activity</h2><p class="muted">${isE?'Editing the report for '+e.date:'One report per member per day.'}</p></div></div>
+ const n=(k,t)=>`<label>${t}<input type="number" inputmode="decimal" name="${k}" min="0" step="any" value="${esc(e[k]||0)}" required></label>`;
+ return`<div class="hd"><div><h2>Daily activity</h2><p class="muted">${isE?'Editing the report for '+esc(e.date):'One report per member per day.'}</p></div></div>
  <form class="glass" data-f="act" style="margin:16px 0">
- <div class="f2"><label>Date<input type="date" name="date" value="${e.date}" max="${today()}" required ${isE?'readonly':''}></label>
- <label>Member${adm()&&!isE?`<select name="uid">${opts(S.users.map(u=>[u.id,u.name]),e.uid)}</select>`:`<input value="${esc(uname(e.uid))}" readonly><input type="hidden" name="uid" value="${e.uid}">`}</label>
- <label>Location<input name="location" value="${esc(e.location)}" required></label>${n('calls','Total calls')}${n('followups','Follow-ups')}${n('leads','New leads')}
+ <div class="f2"><label>Date<input type="date" name="date" value="${esc(e.date)}" max="${today()}" required ${isE?'readonly':''}></label>
+ <label>Member${adm()&&!isE?`<select name="uid">${opts(S.users.map(u=>[u.id,u.name]),e.uid)}</select>`:`<input value="${esc(uname(e.uid))}" readonly><input type="hidden" name="uid" value="${esc(e.uid)}">`}</label>
+ <label>Location<input name="location" value="${esc(e.location)}" maxlength="100" required></label>${n('calls','Total calls')}${n('followups','Follow-ups')}${n('leads','New leads')}
  <label>Goals &amp; closing<select name="goals">${opts([['none','Not covered'],['goals','Goals discussed'],['closing','Closing done']],e.goals)}</select></label>${n('enrollment','Enrollments')}${n('amount','Enrollment amount (CC)')}${n('billing','Product billing')}</div>
  <div class="f2" style="margin:6px 0 12px">${CHK.map(c=>`<label class="ck"><input type="checkbox" name="${c[0]}" ${e[c[0]]?'checked':''}>${c[1]}</label>`).join('')}</div>
  <label>Daily remarks<textarea name="remarks" rows="2" maxlength="500">${esc(e.remarks)}</textarea></label>
  <button class="btn gold">${isE?'Update report':'Submit report'}</button> ${isE?'<button type="button" class="btn" data-a="cancel">Cancel</button>':''}</form>
- <div class="glass"><div class="hd"><h3>Reports</h3><div class="f2" style="grid-template-columns:repeat(3,minmax(110px,1fr))">${adm()?`<select data-flt="m"><option value="">All members</option>${opts(S.users.map(u=>[u.id,u.name]),f.m)}</select>`:'<span></span>'}<input type="date" data-flt="from" value="${f.from}" aria-label="From"><input type="date" data-flt="to" value="${f.to}" aria-label="To"></div></div>
- ${l.length?`<div class="tw"><table><tr><th>Date</th><th>Member</th><th>Calls</th><th>Follow-ups</th><th>Leads</th><th>Enr.</th><th>CC</th><th>Billing</th><th></th></tr>${l.map(a=>`<tr><td>${a.date}</td><td>${esc(a.name||uname(a.uid))}</td><td>${a.calls}</td><td>${a.followups}</td><td>${a.leads}</td><td>${a.enrollment}</td><td>${fmt(a.amount)}</td><td>${fmt(a.billing)}</td><td><button class="btn sm" data-a="editA" data-id="${a.id}">Edit</button> ${adm()?`<button class="btn sm red" data-a="delA" data-id="${a.id}">Delete</button>`:''}</td></tr>`).join('')}</table></div>`:empty('No reports found','Change the filters or submit a new report above.')}</div>`}
+ <div class="glass"><div class="hd"><h3>Reports</h3><div class="f2 fl">${adm()?`<select data-flt="m"><option value="">All members</option>${opts(S.users.map(u=>[u.id,u.name]),f.m)}</select>`:'<span></span>'}<input type="date" data-flt="from" value="${esc(f.from)}" aria-label="From"><input type="date" data-flt="to" value="${esc(f.to)}" aria-label="To"></div></div>
+ ${l.length?`<div class="tw"><table><tr><th>Date</th><th>Member</th><th>Calls</th><th>Follow-ups</th><th>Leads</th><th>Enr.</th><th>CC</th><th>Billing</th><th></th></tr>${l.map(a=>`<tr><td>${esc(a.date)}</td><td>${esc(a.name||uname(a.uid))}</td><td>${esc(a.calls)}</td><td>${esc(a.followups)}</td><td>${esc(a.leads)}</td><td>${esc(a.enrollment)}</td><td>${fmt(a.amount)}</td><td>${fmt(a.billing)}</td><td>${adm()||a.uid===S.me.id?`<button class="btn sm" data-a="editA" data-id="${esc(a.id)}">Edit</button>`:''} ${adm()?`<button class="btn sm red" data-a="delA" data-id="${esc(a.id)}">Delete</button>`:''}</td></tr>`).join('')}</table></div>`:empty('No reports found','Change the filters or submit a new report above.')}</div>`}
 
-/* ---------- team ---------- */
+/* ---------- team (admin only) ---------- */
 function team(){
  const ids=new Set(S.users.map(u=>u.id)),roots=S.users.filter(u=>!u.sponsorId||!ids.has(u.sponsorId)),mo=month(S.acts);
- const node=u=>{const kids=S.users.filter(k=>k.sponsorId===u.id&&k.id!==u.id);const cc=sm(mo.filter(a=>a.uid===u.id),'amount');
-  return`<div class="node" data-s="${esc((u.name+' '+(u.branch||'')+' '+(u.location||'')).toLowerCase())}"><div class="row"><div class="grow"><b>${esc(u.name)}</b> <small>${u.role==='admin'?'Admin · ':''}${esc(u.branch||'No branch')} · ${esc(u.location||'—')}</small><br><small>This month: ${fmt(cc)} CC · Team of ${kids.length}</small></div>
-  <button class="btn sm" data-a="rep" data-id="${u.id}">Reports</button><button class="btn sm" data-a="mem" data-id="${u.id}">Edit</button>${u.id!==S.me.id?`<button class="btn sm red" data-a="delU" data-id="${u.id}">Delete</button>`:''}</div>${kids.map(node).join('')}</div>`};
+ const node=u=>{const kids=S.users.filter(k=>k.sponsorId===u.id&&k.id!==u.id),isA=S.adminIds.has(u.id),off=u.active===false;const cc=sm(mo.filter(a=>a.uid===u.id),'amount');
+  return`<div class="node" data-s="${esc((u.name+' '+(u.branch||'')+' '+(u.location||'')).toLowerCase())}"><div class="row ${off?'off-row':''}"><div class="grow"><b>${esc(u.name)}</b> ${isA?'<span class="pill">Admin</span>':''}<span class="pill ${off?'off':''}">${off?'Inactive':'Active'}</span><br><small>${esc(u.branch||'No branch')} · ${esc(u.location||'—')}${u.email?' · '+esc(u.email):''}</small><br><small>This month: ${fmt(cc)} CC · Team of ${kids.length}</small></div>
+  <button class="btn sm" data-a="rep" data-id="${esc(u.id)}">Reports</button><button class="btn sm" data-a="mem" data-id="${esc(u.id)}">Edit</button>${!isA?`<button class="btn sm" data-a="tog" data-id="${esc(u.id)}">${off?'Activate':'Deactivate'}</button>`:''}${!isA&&u.id!==S.me.id?`<button class="btn sm red" data-a="delU" data-id="${esc(u.id)}">Delete</button>`:''}</div>${kids.map(node).join('')}</div>`};
  const br=[...new Set(S.users.map(u=>u.branch||'Unassigned'))];
- return`<div class="hd"><div><h2>Team</h2><p class="muted">${S.users.length} members across ${br.length} branches</p></div><button class="btn gold" data-a="mem">Add member</button></div>
+ return`<div class="hd"><div><h2>Team</h2><p class="muted">${S.users.length} members across ${br.length} branches</p></div><div class="row" style="border:0;padding:0"><button class="btn" data-a="sync">Sync branches</button><button class="btn gold" data-a="mem">Add member</button></div></div>
  <div class="glass" style="margin:16px 0"><input data-keep="q" id="q" placeholder="Search members, branches or locations" aria-label="Search members">${S.users.length?`<div id="tree" style="margin-top:12px">${roots.map(node).join('')}</div>`:empty('No members','Add your first member.')}</div>`}
 function memForm(u={}){
- const t=u.t||{};const x=(k,l)=>`<label>${l}<input type="number" name="t_${k}" min="0" value="${t[k]||0}"></label>`;
- modal(`<h3>${u.id?'Edit member':'Add member'}</h3><form data-f="mem" data-id="${u.id||''}"><div class="f2"><label>Name<input name="name" value="${esc(u.name)}" required></label>
- ${u.id?'':'<label>Email<input name="email" type="email" required></label><label>Temporary password<input name="password" minlength="6" required></label>'}
+ const t=u.t||{};const x=(k,l)=>`<label>${l}<input type="number" inputmode="numeric" name="t_${k}" min="0" value="${esc(t[k]||0)}"></label>`;
+ modal(`<h3>${u.id?'Edit member':'Add member'}</h3><form data-f="mem" data-id="${esc(u.id||'')}"><div class="f2"><label>Name<input name="name" value="${esc(u.name)}" required></label>
+ ${u.id?`<label>Email<input value="${esc(u.email||'')}" readonly></label>`:'<label>Email<input name="email" type="email" autocapitalize="none" required></label><label>Temporary password<input name="password" minlength="6" autocomplete="new-password" required></label>'}
  <label>Location<input name="location" value="${esc(u.location)}"></label><label>Branch<input name="branch" list="bl" value="${esc(u.branch)}"><datalist id="bl">${[...new Set(S.users.map(a=>a.branch).filter(Boolean))].map(b=>`<option>${esc(b)}</option>`).join('')}</datalist></label>
  <label>Sponsor / leader<select name="sponsorId"><option value="">None (top of hierarchy)</option>${opts(S.users.filter(a=>a.id!==u.id).map(a=>[a.id,a.name]),u.sponsorId)}</select></label></div>
+ <label class="ck" style="margin:4px 0 10px"><input type="checkbox" name="active" ${u.active===false?'':'checked'}>Active (can sign in and submit reports)</label>
  <h3 style="margin-top:6px">Targets</h3><div class="f2">${x('calls','Daily calls')}${x('fu','Daily follow-ups')}${x('enr','Monthly enrollments')}${x('cc','Monthly CC')}${x('bill','Monthly billing')}</div>
  <button class="btn gold">Save</button> <button type="button" class="btn" data-a="close">Cancel</button></form>`)}
 
@@ -199,7 +299,7 @@ function tgt(){
  return`<h2>Targets</h2><p class="muted">Daily and monthly progress</p>
  <div class="grid">${adm()?`<div class="glass stat"><small>Team activity completion today</small><div class="num">${pc(S.users.filter(u=>done.has(u.id)).length,S.users.length)}%</div>${bar(S.users.filter(u=>done.has(u.id)).length,S.users.length)}</div>`:''}</div>
  <div class="glass"><div class="tw"><table><tr><th>Member</th><th>Calls today</th><th>Follow-ups today</th><th>Enrollments</th><th>CC</th><th>Billing</th>${adm()?'<th></th>':''}</tr>
- ${sc.map(u=>{const t=u.t||{},d=td.filter(a=>a.uid===u.id),m=mo.filter(a=>a.uid===u.id);return`<tr><td>${esc(u.name)}</td><td>${bar(sm(d,'calls'),t.calls)}</td><td>${bar(sm(d,'followups'),t.fu)}</td><td>${bar(sm(m,'enrollment'),t.enr)}</td><td>${bar(sm(m,'amount'),t.cc)}</td><td>${bar(sm(m,'billing'),t.bill)}</td>${adm()?`<td><button class="btn sm" data-a="mem" data-id="${u.id}">Set</button></td>`:''}</tr>`}).join('')}</table></div></div>`}
+ ${sc.map(u=>{const t=u.t||{},d=td.filter(a=>a.uid===u.id),m=mo.filter(a=>a.uid===u.id);return`<tr><td>${esc(u.name)}</td><td>${bar(sm(d,'calls'),t.calls)}</td><td>${bar(sm(d,'followups'),t.fu)}</td><td>${bar(sm(m,'enrollment'),t.enr)}</td><td>${bar(sm(m,'amount'),t.cc)}</td><td>${bar(sm(m,'billing'),t.bill)}</td>${adm()?`<td><button class="btn sm" data-a="mem" data-id="${esc(u.id)}">Set</button></td>`:''}</tr>`}).join('')}</table></div></div>`}
 
 /* ---------- analytics ---------- */
 function filt(){return inR(mine(),S.an.from,S.an.to)}
@@ -212,7 +312,7 @@ function ana(){
   mk('a4','bar',mem.map(x=>uname(x[0])),[['CC',mem.map(x=>sm(x[1],'amount'))],['Billing',mem.map(x=>sm(x[1],'billing'))]]);
   mk('a5','bar',br.map(x=>x[0]),[['CC',br.map(x=>sm(x[1],'amount'))],['Enrollments',br.map(x=>sm(x[1],'enrollment'))]])};
  const c=(id,t)=>`<div class="glass"><h3>${t}</h3><div class="cv"><canvas id="${id}"></canvas></div></div>`;
- return`<div class="hd"><div><h2>Analytics</h2><p class="muted">${l.length} reports in range</p></div><div class="row" style="border:0"><input type="date" data-an="from" value="${S.an.from}" aria-label="From"><input type="date" data-an="to" value="${S.an.to}" aria-label="To"><button class="btn gold" data-a="csv">Download CSV</button></div></div>
+ return`<div class="hd"><div><h2>Analytics</h2><p class="muted">${l.length} reports in range</p></div><div class="row" style="border:0"><input type="date" data-an="from" value="${esc(S.an.from)}" aria-label="From" style="width:auto"><input type="date" data-an="to" value="${esc(S.an.to)}" aria-label="To" style="width:auto"><button class="btn gold" data-a="csv">Download CSV</button></div></div>
  ${l.length?`<div class="grid g2">${c('a1','Daily performance')}${c('a2','Weekly enrollments &amp; leads')}${c('a3','Monthly CC &amp; billing growth')}${c('a4','Member comparison')}${c('a5','Branch comparison')}</div>`:empty('No data in this range','Pick a wider date range or submit reports.')}`}
 
 /* ---------- leaderboard ---------- */
@@ -220,43 +320,72 @@ function lb(){
  const p=S.lbp,l=p==='month'?month(S.acts):p==='week'?inR(S.acts,wk(today())):S.acts;
  const by=grp(l,a=>a.uid).map(([id,r])=>({id,enr:sm(r,'enrollment'),cc:sm(r,'amount'),bill:sm(r,'billing'),sc:r.reduce((t,a)=>t+score(a),0)}));
  const card=(t,k,f=fmt)=>{const r=[...by].sort((a,b)=>b[k]-a[k]).filter(x=>x[k]>0).slice(0,5);return`<div class="glass"><h3>${t}</h3>${r.length?r.map((x,i)=>`<div class="rank r${i+1}"><b>${i+1}</b><span>${esc(uname(x.id))}</span><span>${f(x[k])}</span></div>`).join(''):empty('No entries yet','Rankings appear after the first reports.')}</div>`};
- return`<div class="hd"><div><h2>Leaderboard</h2><p class="muted">Top performers</p></div><select data-lbp style="width:auto">${opts([['week','This week'],['month','This month'],['all','All time']],p)}</select></div>
+ return`<div class="hd"><div><h2>Leaderboard</h2><p class="muted">${adm()?'Top performers':'Top performers in your branch'}</p></div><select data-lbp style="width:auto">${opts([['week','This week'],['month','This month'],['all','All time']],p)}</select></div>
  <div class="grid g2" style="margin-top:16px">${card('Top performers','sc')}${card('Most enrollments','enr')}${card('Highest CC','cc')}${card('Best daily activity','sc')}${card('Highest product billing','bill')}</div>`}
 
 /* ---------- events ---------- */
 const A={
  go:e=>{S.v=e.dataset.v;draw()},
- out:()=>signOut(auth),close:closeM,cancel:()=>{S.edit=null;draw()},
- mem:e=>memForm(S.users.find(u=>u.id===e.dataset.id)||{}),
+ out:()=>signOut(auth).catch(x=>toast(errMsg(x),1)),close:closeM,cancel:()=>{S.edit=null;draw()},
+ reload:()=>location.reload(),retry:()=>listen(),again:()=>session(auth.currentUser),
+ mode:e=>{S.draft=document.querySelector('[data-f=login] [name=email]')?.value||'';S.mode=e.dataset.m;authView()},
+ reset:async()=>{const em=document.querySelector('[data-f=login] [name=email]')?.value.trim();if(!em)return toast('Enter your email above first.',1);
+  try{await sendPasswordResetEmail(auth,em);toast('If that email has an account, a reset link is on its way.')}
+  catch(x){if(x.code==='auth/network-request-failed'||x.code==='auth/too-many-requests'||x.code==='auth/invalid-email')toast(errMsg(x),1);else toast('If that email has an account, a reset link is on its way.')}},
+ mem:e=>{if(!adm())return;memForm(S.users.find(u=>u.id===e.dataset.id)||{})},
  rep:e=>{S.f={m:e.dataset.id,from:'',to:''};S.v='act';draw()},
- editA:e=>{S.edit=S.acts.find(a=>a.id===e.dataset.id);draw();scrollTo(0,0)},
- delA:async e=>{if(!await ask('Delete this report? This cannot be undone.'))return;try{await deleteDoc(doc(db,'activities',e.dataset.id));toast('Report deleted')}catch(x){toast(errMsg(x),1)}},
- delU:async e=>{if(!await ask('Delete this member profile? Their reports stay, but they lose access. Remove their login in Firebase Authentication too.'))return;try{await deleteDoc(doc(db,'users',e.dataset.id));toast('Member deleted')}catch(x){toast(errMsg(x),1)}},
- csv:()=>{const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,h=['date','member','location','calls','followups','leads',...CHK.map(c=>c[0]),'goals','enrollment','amount','billing','remarks'];
-  const rows=filt().sort((a,b)=>a.date<b.date?-1:1).map(a=>[a.date,a.name||uname(a.uid),a.location,a.calls,a.followups,a.leads,...CHK.map(c=>a[c[0]]?'yes':'no'),a.goals,a.enrollment,a.amount,a.billing,a.remarks].map(q).join(','));
-  const u=URL.createObjectURL(new Blob([[h.join(','),...rows].join('\n')],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download=`dibakar-tracking-${S.an.from}_${S.an.to}.csv`;a.click();URL.revokeObjectURL(u)}
+ editA:e=>{const a=S.acts.find(a=>a.id===e.dataset.id);if(!a||(!adm()&&a.uid!==S.me.id))return;S.edit=a;draw();scrollTo(0,0)},
+ delA:async e=>{if(!adm()||!await ask('Delete this report? This cannot be undone.'))return;try{await deleteDoc(doc(db,'activities',e.dataset.id));toast('Report deleted')}catch(x){toast(errMsg(x),1)}},
+ delU:async e=>{if(!adm()||!await ask('Delete this member profile? Their reports stay, but they lose access. Remove their login in Firebase Authentication too.'))return;try{await deleteDoc(doc(db,'users',e.dataset.id));toast('Member deleted')}catch(x){toast(errMsg(x),1)}},
+ tog:async e=>{if(!adm())return;const u=S.users.find(x=>x.id===e.dataset.id);if(!u)return;const on=u.active!==false;
+  if(on&&!await ask(`Deactivate ${u.name}? They will be signed out and blocked from all data until you activate them again.`))return;
+  e.disabled=true;try{await setDoc(doc(db,'users',u.id),{active:!on},{merge:true});toast(on?'Member deactivated':'Member activated')}catch(x){toast(errMsg(x),1);e.disabled=false}},
+ sync:async e=>{if(!adm())return;e.disabled=true;e.classList.add('busy');try{const n=await syncBranch();toast(n?`Updated ${n} report(s) with the correct branch`:'All reports already match their member’s branch')}catch(x){toast(errMsg(x),1)}e.disabled=false;e.classList.remove('busy')},
+ csv:()=>{const q=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},h=['date','member','location','calls','followups','leads',...CHK.map(c=>c[0]),'goals','enrollment','amount','billing','remarks'];
+  const rws=filt().sort((a,b)=>a.date<b.date?-1:1).map(a=>[a.date,a.name||uname(a.uid),a.location,a.calls,a.followups,a.leads,...CHK.map(c=>a[c[0]]?'yes':'no'),a.goals,a.enrollment,a.amount,a.billing,a.remarks].map(q).join(','));
+  const u=URL.createObjectURL(new Blob([[h.join(','),...rws].join('\n')],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download=`dibakar-tracking-${S.an.from}_${S.an.to}.csv`;a.click();URL.revokeObjectURL(u)}
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a])A[t.dataset.a](t)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('a[data-a]'))e.target.click()});
 document.addEventListener('input',e=>{if(e.target.id==='q'){const v=e.target.value.toLowerCase();document.querySelectorAll('#tree .node').forEach(n=>n.style.display=n.dataset.s.includes(v)||n.querySelector('.node[data-s*="'+v.replace(/"/g,'')+'"]')?'':'none')}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.flt){S.f[t.dataset.flt]=t.value;draw()}else if(t.dataset.an){S.an[t.dataset.an]=t.value;draw()}else if('lbp'in t.dataset){S.lbp=t.value;draw()}});
+window.addEventListener('offline',()=>toast('You are offline. Changes cannot be saved until you reconnect.',1));
+window.addEventListener('online',()=>toast('Back online'));
 document.addEventListener('submit',async e=>{
- const f=e.target.dataset.f;if(!f)return;e.preventDefault();const fd=new FormData(e.target),b=e.target.querySelector('button:not([type])');b&&(b.disabled=true);
+ const f=e.target.dataset.f;if(!f)return;e.preventDefault();const fd=new FormData(e.target),b=e.target.querySelector('button:not([type])');
+ if(b){b.disabled=true;b.classList.add('busy')}
+ const done=()=>{if(b&&b.isConnected){b.disabled=false;b.classList.remove('busy')}};
  try{
-  if(f==='login'){const em=fd.get('email'),pw=fd.get('password');
-   if(S.first){const c=await createUserWithEmailAndPassword(auth,em,pw),w=writeBatch(db);w.set(doc(db,'users',c.user.uid),{name:fd.get('name'),email:em,role:'admin',createdAt:serverTimestamp()});w.set(doc(db,'settings','bootstrap'),{by:c.user.uid});await w.commit()}
-   else await signInWithEmailAndPassword(auth,em,pw)}
+  if(!navigator.onLine)throw Error('You are offline. Reconnect and try again.');
+  if(f==='login'){const em=String(fd.get('email')).trim(),pw=fd.get('password');S.expect=S.mode==='admin'?'admin':null;S.draft=em;
+   try{await signInWithEmailAndPassword(auth,em,pw)}catch(x){S.expect=null;throw x}}
   if(f==='act'){
    const n=k=>Math.max(0,+fd.get(k)||0),date=fd.get('date'),uid=fd.get('uid');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Choose a valid date.');
    if(date>today())throw Error('The date cannot be in the future.');
-   const o={uid,name:uname(uid),date,location:fd.get('location').trim(),calls:n('calls'),followups:n('followups'),leads:n('leads'),goals:fd.get('goals'),enrollment:n('enrollment'),amount:n('amount'),billing:n('billing'),remarks:fd.get('remarks').trim(),updatedAt:serverTimestamp(),...Object.fromEntries(CHK.map(c=>[c[0],fd.get(c[0])==='on']))};
-   const id=uid+'_'+date;if(!S.edit&&S.acts.some(a=>a.id===id)&&!await ask('A report already exists for this member and date. Replace it?')){b.disabled=false;return}
+   if(!adm()&&uid!==S.me.id)throw Error('You can only submit your own reports.');
+   const mem=S.users.find(u=>u.id===uid);if(!mem)throw Error('Member not found.');
+   const o={uid,name:mem.name||uname(uid),branch:mem.branch||'',date,location:fd.get('location').trim(),calls:n('calls'),followups:n('followups'),leads:n('leads'),goals:fd.get('goals'),enrollment:n('enrollment'),amount:n('amount'),billing:n('billing'),remarks:fd.get('remarks').trim(),updatedAt:serverTimestamp(),...Object.fromEntries(CHK.map(c=>[c[0],fd.get(c[0])==='on']))};
+   const id=uid+'_'+date;if(!S.edit&&S.acts.some(a=>a.id===id)&&!await ask('A report already exists for this member and date. Replace it?')){done();return}
    await setDoc(doc(db,'activities',id),o);S.edit=null;toast('Report saved');draw()}
-  if(f==='mem'){const id=e.target.dataset.id,T=Object.fromEntries(['calls','fu','enr','cc','bill'].map(k=>[k,Math.max(0,+fd.get('t_'+k)||0)]));
-   const o={name:fd.get('name').trim(),location:fd.get('location').trim(),branch:fd.get('branch').trim(),sponsorId:fd.get('sponsorId'),t:T};
-   if(id)await setDoc(doc(db,'users',id),o,{merge:true});
-   else{const c=await createUserWithEmailAndPassword(auth2,fd.get('email'),fd.get('password'));await signOut(auth2);await setDoc(doc(db,'users',c.user.uid),{...o,email:fd.get('email'),role:'member',createdAt:serverTimestamp()})}
+  if(f==='mem'){
+   if(!adm())throw Error('Only an admin can manage members.');
+   const id=e.target.dataset.id,T=Object.fromEntries(['calls','fu','enr','cc','bill'].map(k=>[k,Math.max(0,+fd.get('t_'+k)||0)]));
+   const o={name:fd.get('name').trim(),location:fd.get('location').trim(),branch:fd.get('branch').trim(),sponsorId:fd.get('sponsorId'),t:T,active:fd.get('active')==='on'};
+   if(id){const old=S.users.find(u=>u.id===id);await setDoc(doc(db,'users',id),o,{merge:true});
+    if(old&&(old.branch||'')!==o.branch){try{await syncBranch(id,o.branch)}catch(x){toast('Saved, but could not update past reports: '+errMsg(x),1)}}}
+   else{
+    const em=String(fd.get('email')).trim(),pw=fd.get('password');let uid;
+    try{
+     try{uid=(await createUserWithEmailAndPassword(auth2,em,pw)).user.uid}
+     catch(x){if(x.code!=='auth/email-already-in-use')throw x;
+      uid=(await signInWithEmailAndPassword(auth2,em,pw).catch(()=>{throw Error('That email already has a login. Enter its current password to link it, or use another email.')})).user.uid;
+      if((await getDoc(doc(db,'users',uid))).exists())throw Error('That person is already a member.')}
+    }finally{await signOut(auth2).catch(()=>{})}
+    await setDoc(doc(db,'users',uid),{...o,email:em,role:'member',createdAt:serverTimestamp()});
+   }
    closeM();toast('Member saved')}
- }catch(x){toast(errMsg(x),1);b&&(b.disabled=false)}
+ }catch(x){toast(errMsg(x),1)}
+ finally{done()}
 });
 </script></body></html>
